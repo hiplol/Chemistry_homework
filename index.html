@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Сера и её соединения</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #14110d;
+      --bg2: #1f1913;
+      --pink: #e7c27a;
+      --violet: #d6a35a;
+      --violet-2: #c9964a;
+      --text: #fbf6ef;
+      --muted: #cfc2ad;
+      --border: rgba(255,244,225,.14);
+      --glass: rgba(255,248,235,.06);
+      --glass-strong: rgba(255,248,235,.10);
+      --shadow: 0 20px 60px rgba(0,0,0,.38);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse 1000px 520px at 10% -10%, rgba(214,163,90,.24), transparent 60%),
+        radial-gradient(ellipse 800px 420px at 90% 100%, rgba(180,120,50,.18), transparent 60%),
+        radial-gradient(ellipse 500px 300px at 50% 30%, rgba(255,235,200,.04), transparent 60%),
+        linear-gradient(180deg, #14110d 0%, #1c1711 100%);
+      min-height: 100vh;
+      padding: 28px 20px 48px;
+      overflow-x: hidden;
+      position: relative;
+    }
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(120deg, rgba(255,245,220,.05), transparent 30%, transparent 70%, rgba(214,163,90,.06));
+      pointer-events: none;
+    }
+    .container { max-width: 1260px; margin: 0 auto; position: relative; z-index: 1; }
+    header { text-align: center; margin-bottom: 28px; }
+    .title-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 8px 16px; border-radius: 999px;
+      background: rgba(214,163,90,.12);
+      backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(214,163,90,.30);
+      box-shadow: inset 0 1px 1px rgba(255,255,255,.25), 0 8px 24px rgba(0,0,0,.18);
+      font-size: 0.8rem; font-weight: 700; letter-spacing: 1px; text-transform: uppercase;
+      color: #f6e3bf; margin-bottom: 14px;
+    }
+    h1 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      font-weight: 800; letter-spacing: -0.02em;
+      background: linear-gradient(100deg, #fff8ee 10%, #f0d9a8 45%, #d6a35a 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      margin-bottom: 10px;
+    }
+    .subtitle { color: var(--muted); font-size: 1rem; max-width: 760px; margin: 0 auto; line-height: 1.7; }
+    .glass {
+      position: relative;
+      background: linear-gradient(180deg, rgba(255,255,255,.10), rgba(255,255,255,.04));
+      backdrop-filter: blur(18px) saturate(140%);
+      -webkit-backdrop-filter: blur(18px) saturate(140%);
+      border-radius: 26px;
+      border: 1px solid var(--border);
+      box-shadow: var(--shadow), inset 0 1px 0 rgba(255,255,255,.16);
+      overflow: hidden;
+    }
+    .glass::before {
+      content: "";
+      position: absolute; top: 0; left: 8%; right: 8%; height: 1px;
+      background: linear-gradient(90deg, transparent, rgba(255,244,220,.55), rgba(214,163,90,.55), transparent);
+      pointer-events: none; z-index: 2;
+    }
+    .card { padding: 24px; }
+    .layout { display: grid; grid-template-columns: 1.45fr 1fr; gap: 24px; align-items: start; }
+    @media (max-width: 980px) { .layout { grid-template-columns: 1fr; } }
+    .map-wrapper { padding: 18px; }
+    svg { width: 100%; height: auto; display: block; overflow: visible; }
+    .node-group { cursor: pointer; outline: none; }
+    .node-group:hover .node-shine { opacity: 1; }
+    .node-glass {
+      fill: rgba(255,255,255,.08);
+      stroke: rgba(255,255,255,.28);
+      stroke-width: 1.5;
+      filter: drop-shadow(0 8px 16px rgba(0,0,0,.28));
+      transition: all .22s ease;
+    }
+    .node-shine { fill: url(#glassShine); pointer-events: none; opacity: .85; transition: opacity .2s ease; }
+    .node-group:hover .node-glass { fill: rgba(255,248,235,.13); stroke: rgba(231,194,122,.90); filter: drop-shadow(0 0 14px rgba(214,163,90,.28)); }
+    .node-group.active .node-glass { fill: rgba(214,163,90,.18); stroke: #f0d9a8; stroke-width: 2.2; filter: drop-shadow(0 0 18px rgba(214,163,90,.45)); }
+    .node-text { font-family: 'Inter', sans-serif; font-size: 22px; font-weight: 800; fill: #ffffff; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+    .node-sub { font-size: 10.5px; font-weight: 600; fill: #ddcfb8; letter-spacing: .2px; }
+    .edge-group { cursor: pointer; outline: none; }
+    .edge-line { stroke: url(#arrowGrad); stroke-width: 3.1; fill: none; stroke-linecap: round; filter: drop-shadow(0 0 6px rgba(214,163,90,.30)); transition: stroke-width .2s, filter .2s; }
+    .edge-hit { stroke: transparent; stroke-width: 22; fill: none; }
+    .edge-group:hover .edge-line, .edge-group.active .edge-line { stroke-width: 4.8; filter: drop-shadow(0 0 12px rgba(231,194,122,.65)); }
+    .node-group:focus, .node-group:focus-visible, .edge-group:focus, .edge-group:focus-visible { outline: none; }
+    svg *:focus { outline: none; }
+    .legend {
+      display: flex; gap: 18px; font-size: .86rem; color: var(--muted);
+      margin-top: 12px; padding: 12px 14px; border-radius: 14px;
+      background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.08);
+      flex-wrap: wrap; justify-content: center;
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 8px; }
+    .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+    .dot-v { background: #d6a35a; box-shadow: 0 0 10px rgba(214,163,90,.9); }
+    .dot-p { background: #e7c27a; box-shadow: 0 0 10px rgba(231,194,122,.9); }
+    .info-panel { min-height: 500px; display: flex; flex-direction: column; justify-content: space-between; background: linear-gradient(150deg, rgba(214,163,90,.10), rgba(255,255,255,.04) 50%, rgba(180,120,50,.10)); }
+    .info-badge {
+      display: inline-block; padding: 6px 14px; border-radius: 999px;
+      background: rgba(214,163,90,.12); border: 1px solid rgba(214,163,90,.30);
+      color: #f6e3bf; font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: .8px;
+      margin-bottom: 12px;
+    }
+    .info-title { font-size: 1.7rem; font-weight: 800; margin-bottom: 14px; color: #fff; letter-spacing: -.01em; line-height: 1.2; }
+    .equation-box {
+      background: rgba(20, 15, 30, .62);
+      border: 1px solid rgba(214,163,90,.30);
+      border-left: 4px solid #d6a35a;
+      box-shadow: 0 8px 24px rgba(0,0,0,.24), inset 0 1px 1px rgba(255,255,255,.08);
+      padding: 16px 18px; border-radius: 14px;
+      font-family: 'JetBrains Mono', Consolas, monospace;
+      font-size: 1.08rem; font-weight: 700; margin: 14px 0;
+      color: #f7ecd8; overflow-x: auto;
+    }
+    .condition { font-size: .96rem; color: #efe6d5; margin-top: 10px; line-height: 1.75; }
+    .condition b { color: #f0d9a8; }
+    .hint { font-size: .84rem; color: var(--muted); margin-top: 18px; padding-top: 14px; border-top: 1px solid rgba(255,255,255,.10); line-height: 1.7; }
+    .bottom-grid { margin-top: 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 20px; }
+    h3 { font-size: 1.15rem; font-weight: 800; margin-bottom: 14px; color: #f6eeff; display: flex; align-items: center; gap: 8px; }
+    ul { padding-left: 18px; line-height: 1.75; color: #efe6d5; font-size: .95rem; }
+    li { margin-bottom: 8px; }
+    li::marker { color: #d6a35a; }
+    code { font-family: 'JetBrains Mono', monospace; background: rgba(214,163,90,.12); border: 1px solid rgba(214,163,90,.24); padding: 2px 7px; border-radius: 7px; color: #f7ecd8; font-size: .88em; }
+    @media (max-width: 700px) { .info-panel { min-height: auto; } .card { padding: 20px; } }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-pill">Интерактивная схема</div>
+      <h1>Сера и её соединения</h1>
+    </header>
+    <div class="layout">
+      <div class="glass card map-wrapper">
+        <svg viewBox="0 0 780 500" id="mindmap" aria-label="Схема превращений серы и её соединений" role="img">
+          <defs>
+            <linearGradient id="arrowGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#d6a35a"/>
+              <stop offset="55%" stop-color="#e7c27a"/>
+              <stop offset="100%" stop-color="#c9964a"/>
+            </linearGradient>
+            <linearGradient id="glassShine" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="rgba(255,255,255,0.42)"/>
+              <stop offset="45%" stop-color="rgba(255,255,255,0.06)"/>
+              <stop offset="100%" stop-color="rgba(255,255,255,0.0)"/>
+            </linearGradient>
+            <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#e7c27a" />
+            </marker>
+          </defs>
+          <g class="edge-group" data-edge="so2_h2so3" tabindex="0" role="button" aria-label="Реакция SO2 в H2SO3">
+            <line x1="315" y1="108" x2="195" y2="196" class="edge-line" marker-end="url(#arrow)"/>
+            <line x1="315" y1="108" x2="195" y2="196" class="edge-hit"/>
+          </g>
+          <g class="edge-group" data-edge="so2_so3" tabindex="0" role="button" aria-label="Реакция SO2 в SO3">
+            <line x1="340" y1="125" x2="372" y2="392" class="edge-line" marker-end="url(#arrow)"/>
+            <line x1="340" y1="125" x2="372" y2="392" class="edge-hit"/>
+          </g>
+          <g class="edge-group" data-edge="so3_h2so4" tabindex="0" role="button" aria-label="Реакция SO3 в H2SO4">
+            <line x1="330" y1="425" x2="198" y2="388" class="edge-line" marker-end="url(#arrow)"/>
+            <line x1="330" y1="425" x2="198" y2="388" class="edge-hit"/>
+          </g>
+          <g class="edge-group" data-edge="s_so2" tabindex="0" role="button" aria-label="Реакция S в SO2">
+            <line x1="532" y1="268" x2="415" y2="105" class="edge-line" marker-end="url(#arrow)"/>
+            <line x1="532" y1="268" x2="415" y2="105" class="edge-hit"/>
+          </g>
+          <g class="edge-group" data-edge="s_h2s" tabindex="0" role="button" aria-label="Реакция S в H2S">
+            <line x1="595" y1="265" x2="668" y2="196" class="edge-line" marker-end="url(#arrow)"/>
+            <line x1="595" y1="265" x2="668" y2="196" class="edge-hit"/>
+          </g>
+          <g class="edge-group" data-edge="h2s_so2" tabindex="0" role="button" aria-label="Реакция H2S в SO2">
+            <line x1="655" y1="150" x2="432" y2="84" class="edge-line" marker-end="url(#arrow)"/>
+            <line x1="655" y1="150" x2="432" y2="84" class="edge-hit"/>
+          </g>
+          <g class="node-group" data-node="so2" tabindex="0" role="button" aria-label="SO2" transform="translate(360, 70)">
+            <rect x="-64" y="-34" width="128" height="68" rx="16" class="node-glass"/>
+            <rect x="-62" y="-32" width="124" height="32" rx="14" class="node-shine"/>
+            <text y="-4" class="node-text">SO₂</text>
+            <text y="17" class="node-text node-sub">сернистый газ</text>
+          </g>
+          <g class="node-group" data-node="h2so3" tabindex="0" role="button" aria-label="H2SO3" transform="translate(120, 212)">
+            <rect x="-74" y="-34" width="148" height="68" rx="16" class="node-glass"/>
+            <rect x="-72" y="-32" width="144" height="32" rx="14" class="node-shine"/>
+            <text y="-4" class="node-text">H₂SO₃</text>
+            <text y="17" class="node-text node-sub">сернистая кислота</text>
+          </g>
+          <g class="node-group" data-node="so3" tabindex="0" role="button" aria-label="SO3" transform="translate(375, 430)">
+            <rect x="-64" y="-34" width="128" height="68" rx="16" class="node-glass"/>
+            <rect x="-62" y="-32" width="124" height="32" rx="14" class="node-shine"/>
+            <text y="-4" class="node-text">SO₃</text>
+            <text y="17" class="node-text node-sub">серный ангидрид</text>
+          </g>
+          <g class="node-group" data-node="h2so4" tabindex="0" role="button" aria-label="H2SO4" transform="translate(120, 385)">
+            <rect x="-74" y="-34" width="148" height="68" rx="16" class="node-glass"/>
+            <rect x="-72" y="-32" width="144" height="32" rx="14" class="node-shine"/>
+            <text y="-4" class="node-text">H₂SO₄</text>
+            <text y="17" class="node-text node-sub">серная кислота</text>
+          </g>
+          <g class="node-group" data-node="s" tabindex="0" role="button" aria-label="S" transform="translate(565, 295)">
+            <rect x="-56" y="-34" width="112" height="68" rx="16" class="node-glass"/>
+            <rect x="-54" y="-32" width="108" height="32" rx="14" class="node-shine"/>
+            <text y="-4" class="node-text">S</text>
+            <text y="17" class="node-text node-sub">сера</text>
+          </g>
+          <g class="node-group" data-node="h2s" tabindex="0" role="button" aria-label="H2S" transform="translate(695, 150)">
+            <rect x="-64" y="-34" width="128" height="68" rx="16" class="node-glass"/>
+            <rect x="-62" y="-32" width="124" height="32" rx="14" class="node-shine"/>
+            <text y="-4" class="node-text">H₂S</text>
+            <text y="17" class="node-text node-sub">сероводород</text>
+          </g>
+        </svg>
+      </div>
+      <div class="glass card info-panel" id="infoPanel">
+        <div>
+          <span class="info-badge" id="infoBadge">Подсказка</span>
+          <h2 class="info-title" id="infoTitle">Выберите элемент схемы</h2>
+          <div id="infoContent">
+            <p class="condition">Выберите элемент на схеме.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="bottom-grid">
+      <div class="glass card">
+        <h3>Физические свойства</h3>
+        <ul>
+          <li><b>S:</b> жёлтые хрупкие кристаллы, нерастворима в воде, t<sub>пл</sub> ≈ 113 °C.</li>
+          <li><b>H₂S:</b> бесцветный газ с запахом тухлых яиц, ядовит, тяжелее воздуха.</li>
+          <li><b>SO₂:</b> бесцветный газ с резким удушливым запахом, тяжелее воздуха, хорошо растворим в воде.</li>
+          <li><b>SO₃:</b> бесцветная летучая жидкость (t<sub>пл</sub> = 16,8 °C), дымит на воздухе.</li>
+          <li><b>H₂SO₄:</b> тяжёлая маслянистая жидкость, гигроскопична, растворяется в воде с сильным разогревом.</li>
+        </ul>
+      </div>
+      <div class="glass card">
+        <h3>Применение</h3>
+        <ul>
+          <li><b>Сера:</b> производство H₂SO₄, вулканизация каучука, спички, средства защиты растений.</li>
+          <li><b>SO₂:</b> консервант (E220), отбеливание, дезинфекция, сырьё для кислот.</li>
+          <li><b>H₂SO₄:</b> удобрения, аккумуляторы, очистка нефтепродуктов, металлургия, химическая промышленность.</li>
+          <li><b>H₂S:</b> качественный анализ в химии, получение серы и сульфидов.</li>
+        </ul>
+      </div>
+      <div class="glass card">
+        <h3>Реакции схемы</h3>
+        <ul>
+          <li><code>S + H₂ → H₂S</code></li>
+          <li><code>S + O₂ → SO₂</code></li>
+          <li><code>2H₂S + 3O₂ → 2SO₂ + 2H₂O</code></li>
+          <li><code>SO₂ + H₂O ⇄ H₂SO₃</code></li>
+          <li><code>2SO₂ + O₂ ⇄ 2SO₃</code></li>
+          <li><code>SO₃ + H₂O → H₂SO₄</code></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+  <script>
+    const data = {
+      s: {
+        badge: "Простое вещество",
+        title: "Сера (S)",
+        html: `
+          <p class="condition"><b>Физические свойства:</b> твёрдое кристаллическое вещество жёлтого цвета, хрупкое, нерастворимо в воде, растворяется в CS₂. Имеет аллотропные модификации (ромбическая, моноклинная, пластическая).</p>
+          <p class="condition"><b>Применение:</b> производство серной кислоты, вулканизация каучука, пиротехника, сельское хозяйство.</p>
+        `
+      },
+      h2s: {
+        badge: "Гидрид / кислота",
+        title: "Сероводород (H₂S)",
+        html: `
+          <p class="condition"><b>Физические свойства:</b> бесцветный газ с резким запахом тухлых яиц, ядовит, тяжелее воздуха, малорастворим в воде.</p>
+          <p class="condition"><b>Химические свойства:</b> слабая двухосновная кислота, сильный восстановитель (сера в степени окисления −2).</p>
+          <div class="equation-box">H₂S + 2NaOH → Na₂S + 2H₂O</div>
+        `
+      },
+      so2: {
+        badge: "Кислотный оксид",
+        title: "Оксид серы(IV), SO₂",
+        html: `
+          <p class="condition"><b>Физические свойства:</b> бесцветный газ с резким удушливым запахом, тяжелее воздуха, хорошо растворим в воде.</p>
+          <p class="condition"><b>Химические свойства:</b> кислотный оксид; проявляет свойства и окислителя, и восстановителя (сера в степени окисления +4).</p>
+          <div class="equation-box">SO₂ + 2H₂S → 3S↓ + 2H₂O</div>
+        `
+      },
+      h2so3: {
+        badge: "Кислота",
+        title: "Сернистая кислота (H₂SO₃)",
+        html: `
+          <p class="condition"><b>Физические свойства:</b> существует только в водном растворе, слабая двухосновная кислота.</p>
+          <p class="condition"><b>Особенность:</b> неустойчива, при нагревании разлагается с выделением сернистого газа.</p>
+          <div class="equation-box">H₂SO₃ ⇄ SO₂↑ + H₂O</div>
+        `
+      },
+      so3: {
+        badge: "Кислотный оксид",
+        title: "Оксид серы(VI), SO₃",
+        html: `
+          <p class="condition"><b>Физические свойства:</b> при обычных условиях бесцветная летучая жидкость (t<sub>пл</sub> = 16,8 °C), дымит на воздухе.</p>
+          <p class="condition"><b>Химические свойства:</b> типичный кислотный оксид, сильный окислитель (сера в степени окисления +6).</p>
+          <div class="equation-box">SO₃ + CaO → CaSO₄</div>
+        `
+      },
+      h2so4: {
+        badge: "Сильная кислота",
+        title: "Серная кислота (H₂SO₄)",
+        html: `
+          <p class="condition"><b>Физические свойства:</b> тяжёлая маслянистая бесцветная жидкость (ρ = 1,84 г/см³), без запаха, гигроскопична.</p>
+          <p class="condition"><b>Особенности:</b> концентрированная H₂SO₄ — сильный окислитель и водоотнимающее средство (обугливает сахар и бумагу).</p>
+          <div class="equation-box">Cu + 2H₂SO₄(конц.) → CuSO₄ + SO₂↑ + 2H₂O</div>
+        `
+      },
+
+      s_h2s: {
+        badge: "Реакция 1",
+        title: "S → H₂S",
+        html: `
+          <div class="equation-box">S + H₂ → H₂S</div>
+          <p class="condition"><b>Условия:</b> нагревание.</p>
+          <p class="condition"><b>Тип реакции:</b> соединение, окислительно-восстановительная. Сера — окислитель, водород — восстановитель.</p>
+        `
+      },
+      s_so2: {
+        badge: "Реакция 2",
+        title: "S → SO₂",
+        html: `
+          <div class="equation-box">S + O₂ → SO₂</div>
+          <p class="condition"><b>Условия:</b> горение на воздухе или в кислороде (светло-синее пламя).</p>
+          <p class="condition"><b>Тип реакции:</b> соединение, окислительно-восстановительная. Сера — восстановитель.</p>
+        `
+      },
+      h2s_so2: {
+        badge: "Реакция 3",
+        title: "H₂S → SO₂",
+        html: `
+          <div class="equation-box">2H₂S + 3O₂ → 2SO₂ + 2H₂O</div>
+          <p class="condition"><b>Условия:</b> горение сероводорода в избытке кислорода.</p>
+          <p class="condition"><b>Тип реакции:</b> горение, окислительно-восстановительная. При недостатке кислорода может образоваться свободная сера.</p>
+        `
+      },
+      so2_h2so3: {
+        badge: "Реакция 4",
+        title: "SO₂ → H₂SO₃",
+        html: `
+          <div class="equation-box">SO₂ + H₂O ⇄ H₂SO₃</div>
+          <p class="condition"><b>Условия:</b> растворение сернистого газа в воде.</p>
+          <p class="condition"><b>Тип реакции:</b> соединение, обратимая.</p>
+        `
+      },
+      so2_so3: {
+        badge: "Реакция 5",
+        title: "SO₂ → SO₃",
+        html: `
+          <div class="equation-box">2SO₂ + O₂ ⇄ 2SO₃</div>
+          <p class="condition"><b>Условия:</b> нагревание (около 450–500 °C), катализатор V₂O₅, повышенное давление.</p>
+          <p class="condition"><b>Тип реакции:</b> соединение, обратимая, окислительно-восстановительная, каталитическая.</p>
+        `
+      },
+      so3_h2so4: {
+        badge: "Реакция 6",
+        title: "SO₃ → H₂SO₄",
+        html: `
+          <div class="equation-box">SO₃ + H₂O → H₂SO₄</div>
+          <p class="condition"><b>Условия:</b> растворение серного ангидрида в воде (реакция идёт бурно, с выделением большого количества тепла).</p>
+          <p class="condition"><b>Тип реакции:</b> соединение, экзотермическая.</p>
+        `
+      }
+    };
+    const badgeEl = document.getElementById('infoBadge');
+    const titleEl = document.getElementById('infoTitle');
+    const contentEl = document.getElementById('infoContent');
+    function clearActive() {
+      document.querySelectorAll('.node-group, .edge-group').forEach(el => el.classList.remove('active'));
+    }
+    function showInfo(key, element) {
+      const item = data[key];
+      if (!item) return;
+      clearActive();
+      if (element) element.classList.add('active');
+      badgeEl.textContent = item.badge;
+      titleEl.textContent = item.title;
+      contentEl.innerHTML = item.html;
+    }
+    function bindInteractive(selector) {
+      document.querySelectorAll(selector).forEach(el => {
+        const key = el.dataset.node || el.dataset.edge;
+        el.addEventListener('click', () => showInfo(key, el));
+        el.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            showInfo(key, el);
+          }
+        });
+      });
+    }
+    bindInteractive('.node-group');
+    bindInteractive('.edge-group');
+    const defaultNode = document.querySelector('[data-node="so2"]');
+    if (defaultNode) showInfo('so2', defaultNode);
+  </script>
+</body>
+</html>
